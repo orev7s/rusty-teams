@@ -1,0 +1,39 @@
+name: Composer QA (fork only)
+on:
+  push:
+    branches: ["qa/composer-dec17"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'orev7s/rusty-teams'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CC: clang-21
+      CXX: clang++-21
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: clang-21
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-linux
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: 1.100.1
+      - name: Targeted composer tests
+        run: |
+          cargo test --locked -p app wrapped_draft_uses_full_width_then_returns_to_inline
+          cargo test --locked -p app send_shortcut_submits_lists_in_the_expanded_composer
+      - name: Demo screenshot
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xdotool xclip imagemagick mesa-vulkan-drivers
+          cargo build --locked -p app
+          bash scripts/qa-composer-shot.sh composer-after.png --bin target/debug/teams --size 1280x800 --window 1280x800 --wait 8 -- 'mousemove 500 755' 'click 1' 'paste Je teste un message assez long pour voir comment le champ utilise la largeur disponible dans cette conversation.'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: composer-after
+          path: composer-after.png
+          if-no-files-found: error
