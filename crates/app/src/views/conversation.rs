@@ -537,11 +537,10 @@ async fn save_file(
     engine: &Engine,
     card: &FileCard,
     target: &Path,
-    replace: bool,
     source: &DownloadSource,
     events: &tokio::sync::mpsc::UnboundedSender<DownloadEvent>,
 ) -> Result<PathBuf, String> {
-    let mut part = PartFile::create_at(target, replace).map_err(|error| short_error(&error))?;
+    let mut part = PartFile::create_at(target).map_err(|error| short_error(&error))?;
     let write = |bytes: &[u8]| part.write(bytes);
     let progress = |percent| {
         let _ = events.send(DownloadEvent::Progress(percent));
@@ -843,15 +842,16 @@ impl ConversationView {
                 };
                 let name = downloads::free_name(&directory, &card.name);
                 if !ask {
-                    self.start_download(key, card, source, directory.join(name), false, cx);
+                    self.start_download(key, card, source, directory.join(name), cx);
                     return;
                 }
                 let receiver = cx.prompt_for_new_path(&directory, Some(&name));
                 cx.spawn(async move |this, cx| {
                     if let Ok(Ok(Some(target))) = receiver.await {
                         this.update(cx, |this, cx| {
-                            let replace = target.exists();
-                            this.start_download(key, card, source, target, replace, cx)
+                            // The picker returns a path, not authorization to overwrite
+                            // whatever file occupies that path once the download finishes.
+                            this.start_download(key, card, source, target, cx)
                         })
                         .ok();
                     }
@@ -867,7 +867,6 @@ impl ConversationView {
         card: FileCard,
         source: DownloadSource,
         target: PathBuf,
-        replace: bool,
         cx: &mut Context<Self>,
     ) {
         if !self.downloads.begin(&key) {
@@ -890,8 +889,8 @@ impl ConversationView {
                         return;
                     }
                 }
-                let outcome = downloads::write_demo_file(&target, replace)
-                    .map_err(|error| short_error(&error));
+                let outcome =
+                    downloads::write_demo_file(&target).map_err(|error| short_error(&error));
                 this.update(cx, |this, cx| {
                     this.downloads.finish(&key, outcome);
                     cx.notify();
@@ -907,7 +906,7 @@ impl ConversationView {
             return;
         };
         drop(runtime::spawn(async move {
-            let outcome = save_file(&engine, &card, &target, replace, &source, &sender).await;
+            let outcome = save_file(&engine, &card, &target, &source, &sender).await;
             let _ = sender.send(DownloadEvent::Finished(outcome));
         }));
         cx.spawn(async move |this, cx| {

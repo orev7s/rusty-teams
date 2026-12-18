@@ -337,7 +337,6 @@ fn reveal_command(path: &Path) -> std::process::Command {
 pub struct PartFile {
     file: tempfile::NamedTempFile,
     target: PathBuf,
-    replace: bool,
 }
 
 /// The name the save dialog proposes: the first one in `directory` that is not taken.
@@ -376,9 +375,9 @@ fn collision_name(name: &std::ffi::OsStr, number: usize) -> std::ffi::OsString {
 
 impl PartFile {
     /// Writes a uniquely named `.part` file next to `target` (same folder, so the rename
-    /// stays on one filesystem). Only pass `replace` for an overwrite confirmed in Save As.
+    /// stays on one filesystem).
     /// Dropping an unfinished download deletes the temporary file.
-    pub fn create_at(target: &Path, replace: bool) -> std::io::Result<Self> {
+    pub fn create_at(target: &Path) -> std::io::Result<Self> {
         target
             .file_name()
             .ok_or_else(|| std::io::Error::other("the target has no file name"))?;
@@ -400,7 +399,6 @@ impl PartFile {
         Ok(PartFile {
             file,
             target: target.to_path_buf(),
-            replace,
         })
     }
 
@@ -408,49 +406,28 @@ impl PartFile {
         self.file.write_all(bytes)
     }
 
-    /// Returns the path actually written. A target without overwrite consent is claimed
-    /// with create_new, so a download that finished first is never overwritten: this one moves
-    /// to the next numbered name.
+    /// Publishes without replacing an existing file. Occupied names get a numbered sibling.
     pub fn finish(mut self) -> std::io::Result<PathBuf> {
         self.file.flush()?;
-        if self.replace {
-            self.file
-                .persist(&self.target)
-                .map_err(|error| error.error)?;
-            return Ok(self.target);
-        }
         // A name chosen in the save dialog need not fit our UTF-8 byte budget.
         let mut candidate = self.target.clone();
         for number in 1usize.. {
-            // Close the claim file before persist: Windows cannot replace an open file.
-            match std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&candidate)
-                .map(drop)
-            {
-                Ok(()) => {
-                    return match self.file.persist(&candidate) {
-                        Ok(_) => Ok(candidate),
-                        Err(error) => {
-                            let _ = std::fs::remove_file(&candidate);
-                            Err(error.error)
-                        }
-                    };
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            match self.file.persist_noclobber(&candidate) {
+                Ok(_) => return Ok(candidate),
+                Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    self.file = error.file;
                     let name = self.target.file_name().unwrap();
                     candidate = self.target.with_file_name(collision_name(name, number));
                 }
-                Err(error) => return Err(error),
+                Err(error) => return Err(error.error),
             }
         }
         unreachable!("the numbering never runs out")
     }
 }
 
-pub fn write_demo_file(target: &Path, replace: bool) -> std::io::Result<PathBuf> {
-    let mut part = PartFile::create_at(target, replace)?;
+pub fn write_demo_file(target: &Path) -> std::io::Result<PathBuf> {
+    let mut part = PartFile::create_at(target)?;
     part.write(DEMO_CONTENT)?;
     part.finish()
 }
@@ -714,7 +691,7 @@ mod tests {
     fn part_file_is_renamed_on_finish() {
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join("a.txt");
-        let mut part = PartFile::create_at(&target, false).unwrap();
+        let mut part = PartFile::create_at(&target).unwrap();
         part.write(b"hi").unwrap();
         assert_eq!(part_files(directory.path()), 1);
         assert_eq!(part.finish().unwrap(), target);
@@ -729,8 +706,8 @@ mod tests {
         let name = format!("{}.pdf", "x".repeat(251));
         assert_eq!(free_name(directory.path(), &name), name);
         let target = directory.path().join(&name);
-        let first = PartFile::create_at(&target, false).unwrap();
-        let second = PartFile::create_at(&target, false).unwrap();
+        let first = PartFile::create_at(&target).unwrap();
+        let second = PartFile::create_at(&target).unwrap();
         assert_eq!(first.finish().unwrap(), target);
         let next = second.finish().unwrap();
         assert!(next.ends_with(format!("{} (1).pdf", "x".repeat(247))));
@@ -741,7 +718,7 @@ mod tests {
     fn save_as_keeps_a_windows_name_longer_than_255_utf8_bytes() {
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join(format!("{}.pdf", "é".repeat(130)));
-        let part = PartFile::create_at(&target, false).unwrap();
+        let part = PartFile::create_at(&target).unwrap();
         assert_eq!(part.finish().unwrap(), target);
     }
 
@@ -749,7 +726,7 @@ mod tests {
     fn a_missing_download_folder_is_created() {
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join("Downloads").join("a.txt");
-        let mut part = PartFile::create_at(&target, false).unwrap();
+        let mut part = PartFile::create_at(&target).unwrap();
         part.write(b"hi").unwrap();
         assert_eq!(part.finish().unwrap(), target);
     }
@@ -774,8 +751,8 @@ mod tests {
         let target = directory.path().join("a.txt");
         let theirs = directory.path().join("a.txt.part");
         std::fs::write(&theirs, b"mine").unwrap();
-        let mut first = PartFile::create_at(&target, false).unwrap();
-        let mut second = PartFile::create_at(&target, false).unwrap();
+        let mut first = PartFile::create_at(&target).unwrap();
+        let mut second = PartFile::create_at(&target).unwrap();
         first.write(b"first").unwrap();
         second.write(b"second").unwrap();
         let first_path = first.finish().unwrap();
@@ -794,7 +771,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join("a.txt");
         std::fs::write(&target, b"old").unwrap();
-        let mut part = PartFile::create_at(&target, false).unwrap();
+        let mut part = PartFile::create_at(&target).unwrap();
         part.write(b"hi").unwrap();
         drop(part);
         assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 1);
@@ -804,7 +781,7 @@ mod tests {
     #[test]
     fn a_failed_download_claims_no_name() {
         let directory = tempfile::tempdir().unwrap();
-        let mut part = PartFile::create_at(&directory.path().join("a.txt"), false).unwrap();
+        let mut part = PartFile::create_at(&directory.path().join("a.txt")).unwrap();
         part.write(b"hi").unwrap();
         drop(part);
         assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
@@ -817,7 +794,7 @@ mod tests {
         let name = format!("{}.pdf", "x".repeat(251));
         let target = directory.path().join(free_name(directory.path(), &name));
         std::fs::write(&target, b"other").unwrap();
-        let saved = write_demo_file(&target, false).unwrap();
+        let saved = write_demo_file(&target).unwrap();
         assert_eq!(std::fs::read(target).unwrap(), b"other");
         assert_eq!(saved, directory.path().join(numbered_name(&name, 1)));
         assert_eq!(std::fs::read(saved).unwrap(), DEMO_CONTENT);
@@ -831,21 +808,26 @@ mod tests {
         let target = directory
             .path()
             .join(std::ffi::OsStr::from_bytes(b"plan-\xff.pdf"));
-        let part = PartFile::create_at(&target, false).unwrap();
+        let part = PartFile::create_at(&target).unwrap();
         std::fs::write(&target, b"other").unwrap();
         let saved = part.finish().unwrap();
         assert_eq!(saved.file_name().unwrap().as_bytes(), b"plan-\xff (1).pdf");
     }
 
     #[test]
-    fn finishing_replaces_the_file_the_user_chose() {
+    fn occupied_save_as_path_and_numbered_sibling_keep_their_contents() {
         let directory = tempfile::tempdir().unwrap();
         let target = directory.path().join("a.txt");
         std::fs::write(&target, b"old").unwrap();
-        let mut part = PartFile::create_at(&target, true).unwrap();
+        let first_sibling = directory.path().join("a (1).txt");
+        std::fs::write(&first_sibling, b"other").unwrap();
+        let mut part = PartFile::create_at(&target).unwrap();
         part.write(b"new").unwrap();
-        assert_eq!(part.finish().unwrap(), target);
-        assert_eq!(std::fs::read(&target).unwrap(), b"new");
-        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 1);
+        let saved = part.finish().unwrap();
+        assert_eq!(saved, directory.path().join("a (2).txt"));
+        assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+        assert_eq!(std::fs::read(&target).unwrap(), b"old");
+        assert_eq!(std::fs::read(&first_sibling).unwrap(), b"other");
+        assert_eq!(part_files(directory.path()), 0);
     }
 }
