@@ -6,8 +6,6 @@ use crate::ui_locale::{tr, tr_with};
 
 const FALLBACK_FILE_NAME: &str = "file";
 const PART_SUFFIX: &str = ".part";
-/// What the temp name adds to the target name: "." + 6 random chars (tempfile's default) + ".part".
-const PART_OVERHEAD: usize = 1 + 6 + PART_SUFFIX.len();
 const MAX_NAME_BYTES: usize = 255;
 const MAX_EXTENSION_BYTES: usize = 32;
 const DEMO_DIRECTORY: &str = "rusty-teams-demo";
@@ -225,7 +223,7 @@ pub fn numbered_name(file_name: &str, number: usize) -> String {
     } else {
         format!(" ({number})")
     };
-    let budget = MAX_NAME_BYTES.saturating_sub(PART_OVERHEAD + suffix.len() + extension.len());
+    let budget = MAX_NAME_BYTES.saturating_sub(suffix.len() + extension.len());
     format!("{}{suffix}{extension}", truncate_on_boundary(stem, budget))
 }
 
@@ -352,12 +350,12 @@ pub fn free_name(directory: &Path, file_name: &str) -> String {
 }
 
 impl PartFile {
-    /// Writes a uniquely named `<target>.XXXXXX.part` next to `target` (same folder, so the rename
+    /// Writes a uniquely named `.part` file next to `target` (same folder, so the rename
     /// stays on one filesystem). `finish` renames it over `target` only if `target` already existed
     /// here (the user confirmed the overwrite); otherwise it claims a free name. Dropping it
     /// unfinished deletes it.
     pub fn create_at(target: &Path) -> std::io::Result<Self> {
-        let name = target
+        target
             .file_name()
             .ok_or_else(|| std::io::Error::other("the target has no file name"))?;
         let directory = match target.parent() {
@@ -365,10 +363,9 @@ impl PartFile {
             _ => Path::new("."),
         };
         std::fs::create_dir_all(directory)?;
-        let mut prefix = name.to_owned();
-        prefix.push(".");
+        // A valid target can already use the full filename limit.
         let mut builder = tempfile::Builder::new();
-        builder.prefix(&prefix).suffix(PART_SUFFIX).rand_bytes(6); // 6: see PART_OVERHEAD
+        builder.suffix(PART_SUFFIX);
         // tempfile defaults to 0600; a download gets the usual 0666 minus the user's umask.
         #[cfg(unix)]
         {
@@ -399,16 +396,9 @@ impl PartFile {
                 .map_err(|error| error.error)?;
             return Ok(self.target);
         }
-        let file_name = self
-            .target
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
-        for number in 0usize.. {
-            let candidate = self
-                .target
-                .with_file_name(numbered_name(&file_name, number));
+        // A name chosen in the save dialog need not fit our UTF-8 byte budget.
+        let mut candidate = self.target.clone();
+        for number in 1usize.. {
             // Close the claim file before persist: Windows cannot replace an open file.
             match std::fs::OpenOptions::new()
                 .write(true)
@@ -425,7 +415,10 @@ impl PartFile {
                         }
                     };
                 }
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let name = self.target.file_name().unwrap().to_string_lossy();
+                    candidate = self.target.with_file_name(numbered_name(&name, number));
+                }
                 Err(error) => return Err(error),
             }
         }
@@ -465,20 +458,20 @@ mod tests {
     }
 
     #[test]
-    fn names_are_cut_so_the_part_file_fits_255_bytes() {
+    fn numbered_names_fit_255_bytes() {
         let long = format!("{}.pdf", "x".repeat(400));
         for number in [0, 1, 123] {
             let name = numbered_name(&long, number);
-            assert!(name.len() + PART_OVERHEAD <= 255, "{}", name.len());
+            assert!(name.len() <= 255, "{}", name.len());
             assert!(name.ends_with(".pdf"));
         }
         assert!(numbered_name(&long, 12).ends_with(" (12).pdf"));
         let wide = format!("{}.txt", "\u{e4}".repeat(200));
         let name = numbered_name(&wide, 1);
-        assert!(name.len() + PART_OVERHEAD <= 255);
+        assert!(name.len() <= 255);
         assert!(name.ends_with(" (1).txt"));
         let huge_extension = format!("a.{}", "e".repeat(400));
-        assert!(numbered_name(&huge_extension, 0).len() + PART_OVERHEAD <= 255);
+        assert!(numbered_name(&huge_extension, 0).len() <= 255);
     }
 
     #[test]
@@ -704,6 +697,29 @@ mod tests {
         assert_eq!(part.finish().unwrap(), target);
         assert_eq!(std::fs::read(&target).unwrap(), b"hi");
         assert_eq!(part_files(directory.path()), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_full_length_save_name_survives_staging_and_collision() {
+        let directory = tempfile::tempdir().unwrap();
+        let name = format!("{}.pdf", "x".repeat(251));
+        assert_eq!(free_name(directory.path(), &name), name);
+        let target = directory.path().join(&name);
+        let first = PartFile::create_at(&target).unwrap();
+        let second = PartFile::create_at(&target).unwrap();
+        assert_eq!(first.finish().unwrap(), target);
+        let next = second.finish().unwrap();
+        assert!(next.ends_with(format!("{} (1).pdf", "x".repeat(247))));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn save_as_keeps_a_windows_name_longer_than_255_utf8_bytes() {
+        let directory = tempfile::tempdir().unwrap();
+        let target = directory.path().join(format!("{}.pdf", "é".repeat(130)));
+        let part = PartFile::create_at(&target).unwrap();
+        assert_eq!(part.finish().unwrap(), target);
     }
 
     #[test]
