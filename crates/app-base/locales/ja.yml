@@ -236,7 +236,7 @@ settings:
     confirm_quit_in_call_detail: 終了やウィンドウを閉じる操作で進行中の通話が終わる前に確認します
     confirm_quit_in_call_detail_macos: "⌘Q、メニュー バーの終了、またはウィンドウを閉じる操作で進行中の通話が終わる前に確認します"
     ask_where_to_save: ファイルの保存場所を毎回確認する
-    ask_where_to_save_detail: ダウンロードするファイルごとに保存ダイアログを表示します。オフにするとダウンロード フォルダーに保存します
+    ask_where_to_save_detail: "ダウンロードごとに保存先を選びます。オフの場合はダウンロードフォルダーに保存します。同じ名前のファイルがある場合は、番号付きのコピーを保存します。"
     sign_in_browser: Teams セッション ブラウザー
     sign_in_browser_detail: "Teams はこのブラウザーの専用プロファイルで動作し、サインイン後は非表示になります。[自動] では、既定のブラウザーが Chromium 系または Firefox 系であればそれを使います。変更するとアプリが再起動します。"
     sign_in_browser_automatic: 自動
@@ -1851,7 +1851,7 @@ base:
     items: "%{count} 個の項目"
     earlier: "以前"
   download:
-    download: "ダウンロード"
+    download: "ダウンロード（既存のファイルを保持）"
     saving: "保存しています"
     show_in_folder: "フォルダーに表示: %{path}"
     save_failed: "保存できませんでした: %{reason}。クリックして再試行"

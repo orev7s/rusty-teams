@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: Demande avant que Quitter ou la fermeture de la fenêtre ne mettent fin à un appel en cours
     confirm_quit_in_call_detail_macos: Demande avant que ⌘Q, Quitter dans la barre des menus ou la fermeture de la fenêtre ne mettent fin à un appel en cours
     ask_where_to_save: Toujours demander où enregistrer les fichiers
-    ask_where_to_save_detail: "Affiche une boîte de dialogue d'enregistrement pour chaque fichier téléchargé. Désactivé, les fichiers vont dans votre dossier Téléchargements"
+    ask_where_to_save_detail: "Choisissez où enregistrer chaque fichier. Si l’option est désactivée, il va dans Téléchargements. Si le nom est déjà pris, une copie numérotée est enregistrée."
     sign_in_browser: Navigateur de la session Teams
     sign_in_browser_detail: "Teams s'exécute dans son propre profil de ce navigateur, masqué après la connexion. Automatique prend votre navigateur par défaut s'il est basé sur Chromium ou Firefox. Le modifier redémarre l'application."
     sign_in_browser_port_note: "Ce navigateur garde ouvert un port de débogage local que d'autres programmes de cet ordinateur peuvent utiliser pour contrôler ta session Teams. Un navigateur basé sur Chromium évite cela."
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} éléments"
     earlier: "Plus ancien"
   download:
-    download: "Télécharger"
+    download: "Télécharger (conserve les fichiers existants)"
     saving: "Enregistrement en cours"
     show_in_folder: "Afficher dans le dossier : %{path}"
     save_failed: "Échec de l'enregistrement : %{reason}. Cliquez pour réessayer"

@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: Çık veya pencereyi kapatma devam eden bir aramayı sonlandırmadan önce sorar
     confirm_quit_in_call_detail_macos: ⌘Q, menü çubuğundaki Çık veya pencereyi kapatma devam eden bir aramayı sonlandırmadan önce sorar
     ask_where_to_save: Dosyaların nereye kaydedileceğini her zaman sor
-    ask_where_to_save_detail: İndirdiğiniz her dosya için bir kaydetme penceresi gösterir. Kapalıyken İndirilenler klasörünüze kaydeder
+    ask_where_to_save_detail: "Her indirme için kayıt konumunu seçin. Kapalıyken İndirilenler klasörü kullanılır. Aynı adda bir dosya varsa numaralı bir kopya kaydedilir."
     sign_in_browser: Teams oturum tarayıcısı
     sign_in_browser_detail: Teams bu tarayıcının kendi profilinde çalışır ve oturum açtıktan sonra gizlenir. Otomatik, varsayılan tarayıcınız Chromium veya Firefox tabanlıysa onu kullanır. Değiştirmek uygulamayı yeniden başlatır.
     sign_in_browser_port_note: "Bu tarayıcı yerel bir hata ayıklama bağlantı noktasını açık tutar. Bu bilgisayardaki diğer programlar bu bağlantı noktasını kullanarak Teams oturumunuzu denetleyebilir. Chromium tabanlı bir tarayıcı kullanarak bunu önleyebilirsiniz."
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} öğe"
     earlier: Daha önce
   download:
-    download: İndir
+    download: "İndir (mevcut dosyaları korur)"
     saving: Kaydediliyor
     show_in_folder: "Klasörde göster: %{path}"
     save_failed: "Kaydetme başarısız oldu: %{reason}. Yeniden denemek için tıklayın"

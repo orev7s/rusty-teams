@@ -614,7 +614,7 @@ mod tests {
         let idle = button_look(None);
         assert_eq!(
             (idle.symbol, idle.tooltip.as_str()),
-            ("download", "Download")
+            ("download", "Download (keeps existing files)")
         );
         assert!(idle.clickable);
         let saving = button_look(Some(&DownloadState::Saving(42)));

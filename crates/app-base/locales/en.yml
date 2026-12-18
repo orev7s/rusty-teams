@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: Asks before Quit or closing the window ends a running call
     confirm_quit_in_call_detail_macos: "Asks before ⌘Q, Quit in the menu bar or closing the window ends a running call"
     ask_where_to_save: Always ask where to save files
-    ask_where_to_save_detail: Shows a save dialog for each file you download. Off saves to your Downloads folder
+    ask_where_to_save_detail: "Choose where each download is saved. When off, use Downloads. If the name is taken, a numbered copy is saved."
     sign_in_browser: Teams session browser
     sign_in_browser_detail: "Teams runs in its own profile of this browser, hidden after sign-in. Automatic takes your default browser if it is Chromium- or Firefox-based. Changing it restarts the app."
     sign_in_browser_port_note: "This browser keeps a local debugging port open, which other programs on this computer can use to control your Teams session. A Chromium-based browser avoids that."
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} items"
     earlier: "Earlier"
   download:
-    download: "Download"
+    download: "Download (keeps existing files)"
     saving: "Saving"
     show_in_folder: "Show in folder: %{path}"
     save_failed: "Save failed: %{reason}. Click to retry"

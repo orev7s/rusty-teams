@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: 當「結束」或關閉視窗將會掛斷進行中的通話時先確認
     confirm_quit_in_call_detail_macos: "當按下 ⌘Q、選單列的「結束」或關閉視窗將會掛斷進行中的通話時先確認"
     ask_where_to_save: 一律詢問檔案的儲存位置
-    ask_where_to_save_detail: 每次下載檔案時顯示儲存對話方塊。關閉時直接存到「下載項目」資料夾
+    ask_where_to_save_detail: "為每次下載選擇儲存位置。關閉時會儲存到「下載項目」資料夾。若已有同名檔案，則儲存加上編號的副本。"
     sign_in_browser: Teams 工作階段瀏覽器
     sign_in_browser_detail: "Teams 會在這個瀏覽器的獨立設定檔中執行，登入後會隱藏。選「自動」會使用您的預設瀏覽器（需為 Chromium 或 Firefox 核心）。變更後會重新啟動應用程式。"
     sign_in_browser_port_note: "此瀏覽器會保留本機偵錯連接埠開啟，這台電腦上的其他程式可能藉此控制您的 Teams 工作階段。改用 Chromium 核心瀏覽器可避免此情況。"
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} 個項目"
     earlier: "更早之前"
   download:
-    download: "下載"
+    download: "下載（保留現有檔案）"
     saving: "正在儲存"
     show_in_folder: "在資料夾中顯示：%{path}"
     save_failed: "儲存失敗：%{reason}。點選即可重試"

@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: Pred ukončením aplikácie alebo zatvorením okna, ktoré ukončí prebiehajúci hovor, sa zobrazí otázka.
     confirm_quit_in_call_detail_macos: "Pred stlačením ⌘Q, výberom položky Ukončiť v paneli s ponukami alebo zatvorením okna, ktoré ukončí prebiehajúci hovor, sa zobrazí otázka."
     ask_where_to_save: Vždy sa opýtať, kam uložiť súbory
-    ask_where_to_save_detail: Pri každom sťahovanom súbore zobrazí dialógové okno uloženia. Pri vypnutí sa súbory ukladajú do priečinka Stiahnuté súbory.
+    ask_where_to_save_detail: "Vyberte miesto uloženia každého súboru. Po vypnutí sa použije priečinok Stiahnuté súbory. Ak je názov obsadený, uloží sa očíslovaná kópia."
     sign_in_browser: Prehliadač relácie Teams
     sign_in_browser_detail: "Teams používa vlastný profil tohto prehliadača, ktorý sa po prihlásení skryje. Automatická možnosť použije predvolený prehliadač, ak je založený na Chromium alebo Firefox. Zmena tejto možnosti reštartuje aplikáciu."
     sign_in_browser_port_note: "Tento prehliadač ponecháva otvorený lokálny ladiaci port, ktorý môžu iné programy v tomto počítači použiť na ovládanie vašej relácie Teams. Prehliadač založený na Chromium tomuto riziku predchádza."
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} položiek"
     earlier: "Skôr"
   download:
-    download: "Stiahnuť"
+    download: "Stiahnuť (zachová existujúce súbory)"
     saving: "Ukladá sa"
     show_in_folder: "Zobraziť v priečinku: %{path}"
     save_failed: "Ukladanie zlyhalo: %{reason}. Kliknutím to skúste znova"

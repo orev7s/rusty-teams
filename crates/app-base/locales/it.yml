@@ -237,7 +237,7 @@ settings:
     confirm_quit_in_call_detail: Chiede conferma prima che Esci o la chiusura della finestra terminino una chiamata in corso
     confirm_quit_in_call_detail_macos: "Chiede conferma prima che ⌘Q, Esci nella barra dei menu o la chiusura della finestra terminino una chiamata in corso"
     ask_where_to_save: Chiedi sempre dove salvare i file
-    ask_where_to_save_detail: "Mostra una finestra di salvataggio per ogni file scaricato. Se disattivato, salva nella cartella Download"
+    ask_where_to_save_detail: "Scegli dove salvare ogni file. Se l’opzione è disattivata, usa la cartella Download. Se il nome è già in uso, viene salvata una copia numerata."
     sign_in_browser: Browser della sessione di Teams
     sign_in_browser_detail: "Teams viene eseguito in un proprio profilo di questo browser, nascosto dopo l'accesso. Automatico usa il browser predefinito se è basato su Chromium o Firefox. La modifica riavvia l'app."
     sign_in_browser_port_note: Questo browser lascia aperta una porta di debug locale che altri programmi su questo computer possono usare per controllare la tua sessione di Teams. Un browser basato su Chromium evita questo problema.
@@ -1944,7 +1944,7 @@ base:
     items: "%{count} elementi"
     earlier: Precedenti
   download:
-    download: Scarica
+    download: "Scarica (mantiene i file esistenti)"
     saving: Salvataggio in corso
     show_in_folder: "Mostra nella cartella: %{path}"
     save_failed: "Salvataggio non riuscito: %{reason}. Fai clic per riprovare"
