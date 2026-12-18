@@ -186,9 +186,11 @@ install_linux_package() {
 
 applications_dir() { say "${XDG_DATA_HOME:-$HOME/.local/share}/applications"; }
 
-# A path for a desktop entry's Exec line, escaped like the app does it.
+# Desktop entry string values escape backslashes before Exec parses its quoting.
+desktop_string() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
+
 exec_quoted() {
-  printf '"%s"' "$(printf '%s' "$1" | sed -e 's/[\\"`$]/\\&/g' -e 's/%/%%/g')"
+  printf '"%s"' "$(desktop_string "$(printf '%s' "$1" | sed -e 's/[\\\"`$]/\\&/g' -e 's/%/%%/g')")"
 }
 
 # Same entry the app writes for itself, so the menu shows it before the first start.
@@ -202,7 +204,7 @@ Name=Rusty Teams
 GenericName=Microsoft Teams client
 Comment=A fast, native Microsoft Teams chat client
 Exec=$(exec_quoted "$binary")
-TryExec=$binary
+TryExec=$(desktop_string "$binary")
 Icon=rusty-teams
 StartupWMClass=rusty-teams
 Terminal=false
