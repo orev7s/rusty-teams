@@ -42,6 +42,32 @@ valid_baseline() {
   ' "$1"
 }
 
+# A path in a launcher argument or a desktop action does not own the main entry.
+desktop_launches_appimage() {
+  awk -v path="$appimage" '
+    { sub(/\r$/, "") }
+    /^\[/ { entry = ($0 == "[Desktop Entry]") }
+    entry && /^[ \t]*Exec[ \t]*=/ {
+      command = $0
+      sub(/^[ \t]*Exec[ \t]*=[ \t]*/, "", command)
+      # Gear Lever prefixes env assignments and can single-quote its executable.
+      # Skip only simple assignments, never search the remaining arguments.
+      if (sub(/^(\/usr\/bin\/)?env[ \t]+/, "", command)) {
+        while (sub(/^[A-Za-z_][A-Za-z_0-9]*=("[^"]*"|\047[^\047]*\047|[^ \t"\047]*)[ \t]+/, "", command)) {}
+      }
+      if (match(command, /^("[^"]*"|\047[^\047]*\047)([ \t]|$)/)) {
+        quote = substr(command, 1, 1)
+        executable = substr(command, 2, index(substr(command, 2), quote) - 1)
+      } else {
+        split(command, words, /[ \t]+/)
+        executable = words[1]
+      }
+      if (executable == path) found = 1
+    }
+    END { exit !found }
+  ' "$1" 2>/dev/null
+}
+
 integrate() {
   case "${RUSTY_TEAMS_NO_DESKTOP_INTEGRATION:-}" in
     1 | true | yes) return 0 ;;
@@ -78,7 +104,7 @@ integrate() {
     if [ ! -f "$f" ] || [ "$f" = "$apps/$DESK_ID.desktop" ]; then
       continue
     fi
-    if grep '^Exec=' "$f" 2>/dev/null | grep -Fq "$appimage"; then
+    if desktop_launches_appimage "$f"; then
       external=1
       break
     fi

@@ -197,13 +197,48 @@ rm -rf "$XDG_DATA_HOME"
 # 6. External AppImage integrator: if another .desktop file in $XDG_DATA_HOME/applications
 #    already launches this AppImage (e.g. AppImageLauncher's appimagekit-*.desktop), AppRun removes
 #    its own duplicate .desktop entry while keeping the hicolor icons installed.
+# A different AppImage, an argument, and a desktop action are not the launcher.
+unrelated="$XDG_DATA_HOME/applications/unrelated.desktop"
+for mention in suffix argument env_argument action; do
+  {
+    printf '[Desktop Entry]\nType=Application\nName=Unrelated app\n'
+    case "$mention" in
+      suffix) printf 'Exec="%s.backup"\n' "$APPIMAGE" ;;
+      argument) printf 'Exec=/usr/bin/true "%s"\n' "$APPIMAGE" ;;
+      env_argument) printf 'Exec=env DESKTOPINTEGRATION=1 /usr/bin/true "%s"\n' "$APPIMAGE" ;;
+      action) printf 'Exec=/usr/bin/true\nActions=Open;\n\n[Desktop Action Open]\nName=Open\nExec="%s"\n' "$APPIMAGE" ;;
+    esac
+  } >"$unrelated"
+  "$APPDIR/AppRun" >/dev/null || fail "launch with an unrelated desktop entry exited non-zero"
+  [[ -f "$DESKTOP" ]] || fail "unrelated desktop entry ($mention) removed the launcher"
+done
+rm -f "$unrelated"
+
 ext_desktop="$XDG_DATA_HOME/applications/appimagekit-rusty-teams.desktop"
-printf '[Desktop Entry]\nType=Application\nName=Rusty Teams\nExec="%s"\nIcon=%s\n' "$(readlink -f "$APPIMAGE")" "$APP_ID" >"$ext_desktop"
+printf '[Desktop Entry]\nType=Application\nName=Rusty Teams\nExec="%s" %%U\nIcon=%s\n' "$(readlink -f "$APPIMAGE")" "$APP_ID" >"$ext_desktop"
 "$APPDIR/AppRun" >/dev/null || fail "launch with external integrator desktop entry exited non-zero"
 [[ ! -e "$DESKTOP" ]] || fail "duplicate desktop entry kept alongside external integrator entry"
 [[ -f "$ext_desktop" ]] || fail "external integrator desktop entry removed"
 [[ -f "$XDG_DATA_HOME/icons/hicolor/256x256/apps/$APP_ID.png" ]] || fail "icons missing with external integrator"
 rm -f "$ext_desktop"
+
+# Gear Lever adds environment settings and shell-quotes paths with spaces.
+"$APPDIR/AppRun" >/dev/null
+printf "[Desktop Entry]\nType=Application\nName=Rusty Teams\nExec = env DESKTOPINTEGRATION=1 THEME='dark mode' '%s' %%U\n" "$APPIMAGE" >"$ext_desktop"
+"$APPDIR/AppRun" >/dev/null || fail "launch with Gear Lever entry exited non-zero"
+[[ ! -e "$DESKTOP" ]] || fail "duplicate kept alongside Gear Lever entry"
+rm -f "$ext_desktop"
+
+# A whitespace-free executable also matches unquoted, including CRLF entries.
+APPIMAGE="$TMP/plain.AppImage"
+: >"$APPIMAGE"
+"$APPDIR/AppRun" >/dev/null
+printf '[Desktop Entry]\r\nType=Application\r\nName=Rusty Teams\r\nExec=%s\r\n' "$APPIMAGE" >"$ext_desktop"
+"$APPDIR/AppRun" >/dev/null || fail "launch with an unquoted integrator entry exited non-zero"
+[[ ! -e "$DESKTOP" ]] || fail "duplicate kept for unquoted CRLF integrator entry"
+rm -f "$ext_desktop"
+APPIMAGE="$TMP/rusty teams test.AppImage"
+: >"$APPIMAGE"
 
 # 7. AppImageLauncher exports DESKTOPINTEGRATION even after X-AppImage-Integrate=false
 #    made it skip the AppImage. That is not an existing launcher, so AppRun still
